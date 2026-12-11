@@ -255,6 +255,7 @@ namespace Invory.Endpoints
                           cr.ChangeReuestType,
                           cr.Note,
                           cr.Location,
+                          cr.Quantity,
                           cr.OriginalLocation,
                           cr.OriginalAssetStatus,
                           cr.Status,
@@ -339,6 +340,12 @@ namespace Invory.Endpoints
                     }
                 }
 
+                if (ChangeReuestType == ChangeRequestKind.Disposal && dto.Quantity.HasValue
+                    && (dto.Quantity.Value <= 0 || dto.Quantity.Value > asset.Quantity))
+                {
+                    return TypedResults.BadRequest("The quantity to scrap must be more than 0 and not more than the asset's quantity.");
+                }
+
                 DateTime now = DateTime.UtcNow;
                 bool isPresent = ChangeReuestType == ChangeRequestKind.Present;
 
@@ -353,6 +360,7 @@ namespace Invory.Endpoints
                     ChangeReuestType = ChangeReuestType,
                     Note = dto.Note,
                     Location = dto.Location,
+                    Quantity = ChangeReuestType == ChangeRequestKind.Disposal ? dto.Quantity : null,
                     Status = isPresent ? ChangeRequestStatus.approved : ChangeRequestStatus.pending,
                     CreatedAt = now,
                     DecidedAt = isPresent ? now : null,
@@ -454,9 +462,21 @@ namespace Invory.Endpoints
                     }
                     else if (request.ChangeReuestType == ChangeRequestKind.Disposal)
                     {
-                        asset.Status = AssetStatus.Scrapped;
-                        title = "Checked asset - Asset Scrapped";
-                        description = "Asset - " + asset.Name + " has been Scrapped,\nREQUEST NOTE: " + request.Note;
+                        // The asset can shrink after the request was sent, so a quantity that is no longer smaller scraps the whole asset.
+                        if (request.Quantity.HasValue && request.Quantity.Value < asset.Quantity)
+                        {
+                            title = "Checked asset - Part of asset scrapped";
+                            description = $"Asset - {asset.Name}: {request.Quantity.Value:0.##} of {asset.Quantity:0.##} {asset.Unit} scrapped,\nREQUEST NOTE: {request.Note}";
+                            asset.Quantity -= request.Quantity.Value;
+                        }
+                        else
+                        {
+                            asset.Status = AssetStatus.Scrapped;
+                            title = "Checked asset - Asset Scrapped";
+                            description = "Asset - " + asset.Name + " has been Scrapped,\nREQUEST NOTE: " + request.Note;
+                        }
+                        asset.Version += 1;
+                        asset.UpdatedAt = DateTime.UtcNow;
                     }
 
                     await HistoryHelper.AddHistoryAsync(registerId, title, description, dbContext, currentUser);

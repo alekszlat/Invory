@@ -23,7 +23,10 @@ namespace Invory.Models.BDModels
 
         public ChangeRequestKind ChangeReuestType { get; set; }              
         public string Note { get; set; } = "";        
-        public string Location { get; set; } = "";    
+        public string Location { get; set; } = "";
+
+        // Only disposal requests use this. Null means the whole asset.
+        public decimal? Quantity { get; set; }
 
         public string OriginalLocation { get; set; }
         public AssetStatus OriginalAssetStatus { get; set; }
