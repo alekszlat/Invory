@@ -182,6 +182,7 @@ export default function App() {
           registerId={register.id}
           register={register}
           onAdd={() => setDialog({ type: 'asset' })}
+          onImport={() => setDialog({ type: 'import' })}
           onOpen={asset => setDialog({ type: 'details', registerId: register.id, assetId: asset.id, canManage: true })}
           extraActions={<>
             <ActionLink href={`#subregisters/${register.id}`}>Подрегистри</ActionLink>
