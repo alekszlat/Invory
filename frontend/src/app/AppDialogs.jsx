@@ -7,6 +7,7 @@ import { useApiQuery } from '../api/query.js';
 
 import AssetDetails from '../features/assets/AssetDetails.jsx';
 import AssetDialog from '../features/assets/AssetDialog.jsx';
+import ImportDialog from '../features/assets/ImportDialog.jsx';
 import RegisterDialog from '../features/registers/RegisterDialog.jsx';
 import { DecisionDialog, ObservationDialog } from '../features/requests/RequestDialogs.jsx';
 import { InviteDialog, ScopeDialog, SubregisterDialog } from '../features/subregisters/SubregisterDialogs.jsx';
@@ -32,6 +33,9 @@ export default function AppDialogs({ dialog, setDialog, userId, register, manage
       {type === 'editRegister' && register && <RegisterDialog register={register} onClose={close} onSave={actions.updateRegister} />}
       {type === 'asset' && register && (
         <AssetDialog registerName={register.name} onClose={close} onSave={values => actions.saveAsset(values)} />
+      )}
+      {type === 'import' && register && (
+        <ImportDialog registerId={register.id} registerName={register.name} onClose={close} onImported={actions.reloadData} />
       )}
       {type === 'editAsset' && register && asset && (
         <AssetDialog registerName={register.name} asset={asset} onClose={close} onSave={values => actions.saveAsset(values, asset)} />
