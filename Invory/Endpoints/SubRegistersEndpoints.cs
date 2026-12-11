@@ -386,6 +386,8 @@ namespace Invory.Endpoints
             .WithDescription("Create a new change request for an asset.");
 
 
+
+
             app.MapPatch("/registers/{registerId:int}/requests/{requestId:int}", async Task<IResult> (
         int registerId,
         int requestId,
@@ -428,7 +430,7 @@ namespace Invory.Endpoints
                     return TypedResults.BadRequest("Can't approve or reject requests for an archived or scrapped asset.");
                 }
 
-
+                //няма нужда да го има
                 if (Answer == ChangeRequestAnswer.Approved &&
                     request.ChangeReuestType == ChangeRequestKind.Location &&
                     asset.Location == request.Location)

@@ -30,15 +30,21 @@ namespace Invory.Endpoints
                 IOptions<JwtSettings> options) =>
             {
                 var user = await userManager.FindByEmailAsync(loginRequestDto.gmail);
+
                 if (user == null)
                 {
-                    return TypedResults.BadRequest("Username or password is not correct");
+                    return TypedResults.BadRequest("Email or password is not correct");
                 }
+                if (!user.EmailConfirmed)
+                {
+                    return TypedResults.BadRequest("Email not confirmed");
+                }
+               
 
                 bool isPasswordValid = await userManager.CheckPasswordAsync(user, loginRequestDto.password);
                 if (!isPasswordValid)
                 {
-                    return TypedResults.BadRequest("Username or password is not correct");
+                    return TypedResults.BadRequest("Email or password is not correct");
                 }
 
                 TokenExpDate tokenAndExpTime = tokenProvider.CreateUserToken(user);
