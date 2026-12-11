@@ -1,10 +1,13 @@
 import { useState } from 'react';
 
+import { quantity } from '../../shared/formatters.js';
 import { Field, Input, Select, Textarea } from '../../shared/ui/FormControls.jsx';
 import FormDialog from '../../shared/ui/FormDialog.jsx';
 
 export function ObservationDialog({ asset, disposal, onClose, onSave }) {
   const [kind, setKind] = useState(disposal ? 'disposal' : 'present');
+  // The server keeps two decimal places. Pieces are whole, and min is also the base that step counts from.
+  const step = asset.unit === 'бр.' ? 1 : 0.01;
 
   return (
     <FormDialog
@@ -27,6 +30,12 @@ export function ObservationDialog({ asset, disposal, onClose, onSave }) {
         {kind === 'location' && (
           <Field label="Установено местоположение">
             <Input name="location" required maxLength={120} placeholder={`По опис: ${asset.location}`} />
+          </Field>
+        )}
+        {disposal && (
+          <Field label={`Количество за бракуване (налично: ${quantity.format(asset.quantity)} ${asset.unit})`}>
+            <Input name="quantity" type="number" required min={step} max={asset.quantity} step={step} defaultValue={asset.quantity} />
+            <span className="font-normal text-ink-muted">Ако бракувате цялото количество, целият актив става „Бракуван“.</span>
           </Field>
         )}
         {kind !== 'present' && (
