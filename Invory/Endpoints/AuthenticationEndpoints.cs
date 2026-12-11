@@ -2,7 +2,6 @@
 using Invory.DTO;
 using Invory.HelperClasses;
 using Invory.Models.BDModels;
-using Invory.Models.Interfaces;
 using Invory.Token;
 using Invory.Validators;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -68,8 +67,7 @@ namespace Invory.Endpoints
                 AppDbContext dbContext,
                 RegisterRequestDto registerRequestDto,
                 RequestRegisterDtoValidator registerRequestValidator,
-                UserManager <User> userManager,
-                IEmailSender emailSender) =>
+                UserManager <User> userManager) =>
             {
                 var validationResult = await registerRequestValidator.ValidateAsync(registerRequestDto);
                 if (!validationResult.IsValid)
@@ -89,15 +87,7 @@ namespace Invory.Endpoints
                     return TypedResults.BadRequest(createUserResult.Errors);
                 }
 
-                var emailToken = await userManager.GenerateEmailConfirmationTokenAsync(user);
-                var codeBytes = Encoding.UTF8.GetBytes(emailToken);
-                var encodedToken = WebEncoders.Base64UrlEncode(codeBytes);
-
-                var confirmationLink = $"http://localhost:5207/api/v1/auth/confirm-email?userId={user.Id}&token={encodedToken}";
-
-                await emailSender.SendEmail(user.Email, "Invory Email confirmation", "Finish invory registration: " + confirmationLink);
-           
-                return TypedResults.Ok("Account created, email verification needed!");
+                return TypedResults.Ok("Account created!");
             })
             .AllowAnonymous()
             .WithDescription("If registration is successful returns message, otherwise Bad Request");
@@ -181,9 +171,9 @@ namespace Invory.Endpoints
                 dbContext.RefreshTokens.Remove(existingToken);
 
                 var user = existingToken.User;
-                if (user == null || !user.EmailConfirmed)
+                if (user == null)
                 {
-                    return TypedResults.BadRequest("User not found or unconfirmed.");
+                    return TypedResults.BadRequest("User not found.");
                 }
 
                 TokenExpDate tokenAndExpTime = tokenProvider.CreateUserToken(user);

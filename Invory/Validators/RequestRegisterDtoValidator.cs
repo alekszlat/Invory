@@ -11,7 +11,7 @@ namespace Invory.Validators
         {
             RuleFor(x => x.Username)
                 .NotEmpty().WithMessage("Username is required.")
-                .Length(6, 16).WithMessage("Username must be between 6 and 16 characters");
+                .MaximumLength(120).WithMessage("Username must be at most 120 characters");
 
             RuleFor(x => x.Email)
                 .NotEmpty().WithMessage("Email is required")
