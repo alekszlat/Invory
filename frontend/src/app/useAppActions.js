@@ -89,7 +89,8 @@ export function useAppActions({ userId, register, managed, subregister, invitedS
     await action(() => requestsApi.create(invitedScope.registerId, body), message);
   }
   async function decide(request, status, values) {
-    await action(() => requestsApi.decide(request.id, { status, reason: values.reason ?? '' }), 'Решението е записано.');
+    // The ASP.NET backend needs the register in the route, so the register ID goes as a third argument.
+    await action(() => requestsApi.decide(request.id, { status, reason: values.reason ?? '' }, request.registerId), 'Решението е записано.');
   }
   async function updateMember(id, role) {
     await buttonAction(() => sharingApi.updateMember(managed.id, subregister.id, id, { role }), 'Ролята е обновена.');

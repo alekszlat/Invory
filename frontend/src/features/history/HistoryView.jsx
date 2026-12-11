@@ -17,7 +17,8 @@ function Timeline({ events }) {
             <p className="font-semibold">{event.title}</p>
             <p className="mt-0.5 text-sm text-ink-muted wrap-anywhere">{event.details}</p>
             <p className="mt-1.5 text-xs text-ink-muted">
-              <time dateTime={event.at}>{dateTime.format(new Date(event.at))}</time>, {event.actor.name}
+              {/* The ASP.NET backend does not send the event time. */}
+              {event.at && <><time dateTime={event.at}>{dateTime.format(new Date(event.at))}</time>, </>}{event.actor.name}
             </p>
           </li>
         ))}

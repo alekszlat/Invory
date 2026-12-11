@@ -40,10 +40,10 @@ npm run dev
 
 ```env
 VITE_API_MODE=api
-VITE_API_BASE_URL=http://localhost:5000/api/v1
+VITE_API_BASE_URL=/api/v1
 ```
 
-Ако frontend и backend са на един origin, използвайте `VITE_API_BASE_URL=/api/v1`. В `api` режим MSW не се стартира и няма връщане към тестови данни след API грешка. Преди публикуване на приложението задайте `VITE_API_MODE=api`, защото без тази настройка то стартира в `mock` режим.
+Стартирайте backend-а с `dotnet run --project Invory --launch-profile http` (порт 5207). Vite препраща всички `/api` заявки към него (`server.proxy` във `vite.config.js`), затова не е нужна CORS настройка. Backend-ът още не следва API ръководството, затова в `api` режим `src/api/aspnet.js` превежда маршрутите и отговорите му. Отмяна на покани, смяна на роля, премахване на участник и премахване на активи от подрегистър показват „Сървърът все още не поддържа…“. В `api` режим MSW не се стартира и няма връщане към тестови данни след API грешка. Преди публикуване на приложението задайте `VITE_API_MODE=api`, защото без тази настройка то стартира в `mock` режим.
 
 Екранът за вход изпраща данните към `POST /auth/login` или `POST /auth/register`; отговорът трябва да съдържа `user`, краткоживеещ JWT `accessToken` и `expiresAt`. Клиентът пази access токена само в паметта и го изпраща като Bearer заглавка. Какво точно трябва да реализира ASP.NET Core е описано в края на [API ръководството](docs/api-contract.md#checklist-for-whoever-builds-the-server) и в [openapi.yaml](docs/openapi.yaml).
 

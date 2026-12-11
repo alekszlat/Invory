@@ -29,6 +29,25 @@ export class ApiError extends Error {
   }
 }
 
+const statusMessages = { 403: 'Нямате права за това действие.', 404: 'Записът не е намерен.' };
+
+// docs/api-contract.md puts every error in { error: { code, message, fields } }. The ASP.NET backend sends a text,
+// ProblemDetails, a map of field names to messages, or a list of Identity errors instead, so each of these becomes that object.
+function errorFrom(status, data) {
+  if (data?.error) return data.error;
+  const error = { code: 'HTTP_ERROR', message: statusMessages[status] ?? `Заявката е неуспешна (${status}).`, fields: {} };
+  if (typeof data === 'string' && data) error.message = data;
+  else if (Array.isArray(data)) error.message = data.map(entry => entry.description).join(' ');
+  else if (data && typeof data === 'object') {
+    const problem = 'title' in data || 'detail' in data || 'message' in data;
+    const fieldMessages = data.errors ?? (problem ? {} : data);
+    // The backend names fields in PascalCase ("Username"), and the forms use camelCase ("username").
+    error.fields = Object.fromEntries(Object.entries(fieldMessages).map(([key, value]) => [key.charAt(0).toLowerCase() + key.slice(1), [].concat(value)]));
+    error.message = data.detail ?? data.message ?? Object.values(error.fields)[0]?.[0] ?? data.title ?? error.message;
+  }
+  return error;
+}
+
 export async function http(path, { method = 'GET', body, params, signal, auth = true, credentials = 'omit' } = {}) {
   // Vitest runs this module in Node, where there is no window.location to resolve a relative base URL against.
   const url = new URL(`${apiBaseUrl}${path}`, globalThis.location?.origin ?? 'http://localhost:5173');
@@ -68,8 +87,11 @@ export async function http(path, { method = 'GET', body, params, signal, auth = 
     if (response.status === 401) { clearAccessToken(); sessionExpired(); }
   }
   if (response.status === 204) return null;
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(response.status, data?.error ?? { code: 'HTTP_ERROR', message: `Заявката е неуспешна (${response.status}).` });
+  // The ASP.NET backend sends some answers as plain text, so a body that is not JSON is kept as text.
+  const text = await response.text().catch(() => '');
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!response.ok) throw new ApiError(response.status, errorFrom(response.status, data));
   if (data === null) throw new ApiError(response.status, { code: 'INVALID_RESPONSE', message: 'Неразпознат отговор от сървъра.' });
   return data;
 }

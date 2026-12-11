@@ -1,7 +1,9 @@
+import { aspnet } from './aspnet.js';
 import { http } from './client.js';
+import { apiMode } from './config.js';
 
 const scope = (registerId, subregisterId) => `/registers/${registerId}/subregisters/${subregisterId}`;
-export const sharingApi = {
+const contractApi = {
   invited: (params, signal) => http('/invited-scopes', { params, signal }),
   invitations: (registerId, subregisterId, params, signal) => http(`${scope(registerId, subregisterId)}/invitations`, { params, signal }),
   invite: (registerId, subregisterId, body) => http(`${scope(registerId, subregisterId)}/invitations`, { method: 'POST', body }),
@@ -11,3 +13,4 @@ export const sharingApi = {
   updateMember: (registerId, subregisterId, userId, body) => http(`${scope(registerId, subregisterId)}/memberships/${userId}`, { method: 'PATCH', body }),
   removeMember: (registerId, subregisterId, userId) => http(`${scope(registerId, subregisterId)}/memberships/${userId}`, { method: 'DELETE' }),
 };
+export const sharingApi = apiMode === 'api' ? aspnet.sharing : contractApi;
