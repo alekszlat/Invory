@@ -151,6 +151,5 @@ apiV1Group.MapWorkspaceEndpoints();
 apiV1Group.MapAssetsEndpoints();
 apiV1Group.MapSubRegistersEndpoints();
 apiV1Group.MapInvitationsEndpoints();
-app.MapGet("/", () => "sup");
 
 app.Run();

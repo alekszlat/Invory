@@ -183,7 +183,7 @@ namespace Invory.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("SubWorkspaceId")
+                    b.Property<int?>("SubWorkspaceId")
                         .HasColumnType("int");
 
                     b.Property<int>("WorkspaceId")
@@ -620,19 +620,18 @@ namespace Invory.Migrations
                     b.HasOne("Invory.Models.BDModels.Asset", "Asset")
                         .WithMany()
                         .HasForeignKey("AssetId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.HasOne("Invory.Models.BDModels.SubWorkSpace", "SubWorkspace")
                         .WithMany()
                         .HasForeignKey("SubWorkspaceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("Invory.Models.BDModels.WorkSpace", "Workspace")
                         .WithMany()
                         .HasForeignKey("WorkspaceId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Asset");

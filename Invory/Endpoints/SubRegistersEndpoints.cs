@@ -483,6 +483,51 @@ namespace Invory.Endpoints
     
             }).RequireAuthorization("WorkspaceAdminPolicy");
 
+            app.MapDelete("/registers/{registerId:int}/subregisters/{subregisterId:int}", async Task<IResult> (int registerId,int subregisterId, AppDbContext dbContext, ClaimsPrincipal currentUser) => {
+                SubWorkSpace ?ws = await dbContext.SubWorkSpaces.Where(subregister => subregister.Id == subregisterId).FirstOrDefaultAsync();
+                if (ws == null)
+                {
+                    return TypedResults.BadRequest("Subregister doesnt exist");
+                }
+
+
+
+                //Removing Change request connected to Subregister
+                var changeRequests = await dbContext.ChangeRequests.Where(cr => cr.SubWorkspaceId == subregisterId).ToListAsync();
+
+                for (int i = 0; i < changeRequests.Count; i++)
+                {
+                    changeRequests[i].SubWorkspaceId = null;
+                }
+
+                //Removing Roles connected to subregister
+                var roleAssignments = await dbContext.SubWorkspaceRoleUserTables.Where(r => r.SubWorkSpaceId == subregisterId).ToListAsync();
+                dbContext.SubWorkspaceRoleUserTables.RemoveRange(roleAssignments);
+
+                //Disconecting assets from subworkspace
+                var assets = await dbContext.Assets.Where(a => a.SubWorkspaceId == subregisterId).ToListAsync();
+
+                for(int i=0;i<assets.Count;i++)
+                {
+                    assets[i].SubWorkspaceId = null;
+                }
+           
+                dbContext.SubWorkSpaces.Remove(ws);
+
+            
+                string description = "A subworkspace " + ws.SubWorkspaceName + " has been deleted";
+
+                await HistoryHelper.AddHistoryAsync(registerId, "Deleted Subregister",description, dbContext, currentUser);
+                try
+                {
+                    await dbContext.SaveChangesAsync();
+                }catch(Exception e)
+                {
+                    return TypedResults.Ok("error: " + e.InnerException+"\n"+e.Message);
+                }
+                return TypedResults.Ok("Subregister deleted susscessfully");
+            }).RequireAuthorization("WorkspaceAdminPolicy");
+
         }
     }
 }

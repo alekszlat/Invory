@@ -307,8 +307,19 @@ namespace Invory.Endpoints
 
                 return TypedResults.Ok(pagedResult);
             }).RequireAuthorization("SubWorkspaceMemberOrAdminPolicy").WithDescription("Get memberships in a certain sub-workspace with pages");
-         
-            
+
+
+            app.MapDelete("/registers/{registerId:int}", async Task<IResult> (int registerId, AppDbContext dbContext) => {
+                WorkSpace? ws = await dbContext.WorkSpaces.Where(wp=>wp.Id==registerId).FirstOrDefaultAsync();
+                if (ws == null)
+                {
+                    return TypedResults.BadRequest("Subregister doesnt exist");
+                }
+                dbContext.WorkSpaces.Remove(ws);
+
+                await dbContext.SaveChangesAsync();
+                return TypedResults.Ok("Register deleted susscessfully");
+            }).RequireAuthorization("WorkspaceAdminPolicy");
         }
     }
 }

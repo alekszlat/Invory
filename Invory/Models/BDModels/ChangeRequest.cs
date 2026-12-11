@@ -10,7 +10,7 @@ namespace Invory.Models.BDModels
         public int WorkspaceId { get; set; }
         public WorkSpace Workspace { get; set; }
 
-        public int SubWorkspaceId { get; set; }
+        public int ?SubWorkspaceId { get; set; }
         public SubWorkSpace SubWorkspace { get; set; }
 
         public int AssetId { get; set; }

@@ -101,16 +101,20 @@ namespace Invory.Db
 
             modelBuilder.Entity<ChangeRequest>(entity =>
             {
-                // Ако в ChangeRequest класа имаш navigation properties (напр. public WorkSpace Workspace { get; set; }):
                 entity.HasOne(cr => cr.Workspace)
                       .WithMany()
                       .HasForeignKey(cr => cr.WorkspaceId)
-                      .OnDelete(DeleteBehavior.Restrict);
+                      .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasOne(cr => cr.SubWorkspace)
                       .WithMany()
                       .HasForeignKey(cr => cr.SubWorkspaceId)
-                      .OnDelete(DeleteBehavior.Restrict);
+                      .OnDelete(DeleteBehavior.NoAction);
+
+                entity.HasOne(cr => cr.Asset)
+                      .WithMany()
+                      .HasForeignKey(cr => cr.AssetId)
+                      .OnDelete(DeleteBehavior.NoAction);
             });
         }
     }

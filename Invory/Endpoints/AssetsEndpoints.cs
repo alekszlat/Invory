@@ -86,10 +86,9 @@ namespace Invory.Endpoints
                 var validationResult = await validator.ValidateAsync(createAssetDto);
                 if (!validationResult.IsValid)
                 {
-                
+       
                     return TypedResults.ValidationProblem(validationResult.ToDictionary());
                 }
-                
 
                 Asset asset = new Asset
                 {
@@ -114,8 +113,14 @@ namespace Invory.Endpoints
 
 
                 dbContext.Assets.Add(asset);
-        
-               await dbContext.SaveChangesAsync();
+                try
+                {
+                    await dbContext.SaveChangesAsync();
+                }catch(Exception e)
+                {
+                    return TypedResults.BadRequest("The data sent was not correct");
+                }
+             
 
                 var assetDto = await dbContext.Assets
                 .AsNoTracking()
