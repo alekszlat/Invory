@@ -116,7 +116,7 @@ Shows a card for each subregister the person joined, with their role and the num
 Participants also get two buttons on each asset, except assets already written off:
 
 - **Свери** (check): report that the asset is here, is missing, or has moved. "Here" is recorded immediately. The other two go to the administrator.
-- **Предложи бракуване** (propose writing off): asks the administrator to write it off, with a reason.
+- **Предложи бракуване** (propose writing off): asks the administrator to write off some or all of it, with a reason. The amount starts at the whole quantity.
 
 Guests see the same table without those buttons.
 
@@ -130,7 +130,7 @@ Code: `src/features/invitations/InvitedList.jsx`, `src/features/requests/Request
 - **Подадени от мен** (sent by me): this person's own requests and how they ended.
 - **Обработени входящи** (decided): incoming requests that have already been decided.
 
-Approving a change of location updates the asset. Approving a writing-off marks it `Бракуван`. Approving "missing" only acknowledges the report.
+Approving a change of location updates the asset. Approving a writing-off of part of an asset takes that amount off its quantity. Approving a writing-off of the whole amount marks the asset `Бракуван`. Approving "missing" only acknowledges the report.
 
 Code: `src/features/requests/RequestsView.jsx`, `RequestDialogs.jsx`
 

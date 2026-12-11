@@ -61,7 +61,7 @@ function requestView(data, request) {
   const register = find(data.registers, request.registerId);
   const subregister = find(data.subregisters, request.subregisterId);
   const asset = find(data.assets, request.assetId);
-  return { ...rest, register: { id: register.id, name: register.name }, subregister: { id: subregister.id, name: subregister.name }, asset: { id: asset.id, name: asset.name, inventoryNumber: asset.inventoryNumber }, requester: find(data.users, requesterId), decidedBy: decidedById ? find(data.users, decidedById) : null };
+  return { ...rest, quantity: rest.quantity ?? null, register: { id: register.id, name: register.name }, subregister: { id: subregister.id, name: subregister.name }, asset: { id: asset.id, name: asset.name, inventoryNumber: asset.inventoryNumber, unit: asset.unit }, requester: find(data.users, requesterId), decidedBy: decidedById ? find(data.users, decidedById) : null };
 }
 function event(data, user, registerId, title, details, scope = {}) {
   data.history.unshift({ id: id(), registerId, subregisterId: null, assetId: null, actorId: user.id, participantId: null, ownerOnly: false, at: now(), title, details, ...scope });
@@ -307,7 +307,7 @@ export function createHandlers(database, baseUrl, mockSession = (() => {
     }),
     route('post', '/registers/:registerId/requests', true, ({ data, user, p, body }) => {
       const register = find(data.registers, p.registerId);
-      fields(body, ['subregisterId', 'assetId', 'kind', 'note', 'location']);
+      fields(body, ['subregisterId', 'assetId', 'kind', 'note', 'location', 'quantity']);
       text(body, 'subregisterId', 100, true);
       if (!Number.isInteger(body.assetId) || body.assetId < 1) invalid('assetId', 'Посочете номера на актива.');
       const { subregister, role } = scopeFor(data, register, body.subregisterId, user);
@@ -319,11 +319,14 @@ export function createHandlers(database, baseUrl, mockSession = (() => {
       const location = text(body, 'location', 120, kind === 'location') ?? '';
       if (kind !== 'location' && location) invalid('location', 'Местоположение се подава само при заявка за преместване.');
       if (kind === 'location' && location === asset.location) invalid('location', 'Посочете различно местоположение.');
+      const quantity = body.quantity ?? null;
+      if (kind !== 'disposal' && quantity !== null) invalid('quantity', 'Количество се подава само при заявка за бракуване.');
+      if (quantity !== null && (typeof quantity !== 'number' || !(quantity > 0) || quantity > asset.quantity)) invalid('quantity', 'Количеството трябва да е по-голямо от нула и не повече от наличното.');
       if (data.requests.some(request => request.subregisterId === subregister.id && request.assetId === asset.id && request.requesterId === user.id && request.kind === kind && request.status === 'pending')) fail(422, 'DUPLICATE_REQUEST', 'Вече има такава заявка, която чака решение.');
       const at = now();
       // A "present" check changes nothing in the asset, so it is approved at once. The original location
       // and status are copied so that the request still shows the state before any later change.
-      const request = { id: id(), registerId: register.id, subregisterId: subregister.id, assetId: asset.id, requesterId: user.id, kind, note, location, originalLocation: asset.location, originalStatus: asset.status, status: kind === 'present' ? 'approved' : 'pending', reason: '', createdAt: at, decidedAt: kind === 'present' ? at : null, decidedById: null };
+      const request = { id: id(), registerId: register.id, subregisterId: subregister.id, assetId: asset.id, requesterId: user.id, kind, note, location, quantity, originalLocation: asset.location, originalStatus: asset.status, status: kind === 'present' ? 'approved' : 'pending', reason: '', createdAt: at, decidedAt: kind === 'present' ? at : null, decidedById: null };
       data.requests.unshift(request);
       event(data, user, register.id, kind === 'present' ? 'Потвърдена наличност' : 'Подадена заявка', `${requestLabels[kind]} · ${asset.name} · ${asset.inventoryNumber}`, { subregisterId: subregister.id, assetId: asset.id, participantId: user.id }); return requestView(data, request);
     }, 201),
@@ -337,10 +340,20 @@ export function createHandlers(database, baseUrl, mockSession = (() => {
       if (status === 'approved' && (asset.archivedAt || asset.status === 'Бракуван' || !sub.assetIds.includes(asset.id))) fail(422, 'ASSET_UNAVAILABLE', 'Активът вече не е достъпен за тази заявка. Отхвърлете я и поискайте нова проверка.');
       const before = asset.location;
       if (status === 'approved' && ['location', 'disposal'].includes(request.kind)) {
-        if (request.kind === 'location') asset.location = request.location;
-        else asset.status = 'Бракуван';
+        let change = 'Бракуван';
+        if (request.kind === 'location') {
+          asset.location = request.location;
+          change = `${before} → ${asset.location}`;
+        } else if (request.quantity !== null && request.quantity < asset.quantity) {
+          // The asset can shrink after the request was sent, so a quantity that is no longer smaller scraps the whole asset.
+          // Rounding to two decimal places matches the server and removes floating-point remainders such as 0.30000000000000004.
+          asset.quantity = Math.round((asset.quantity - request.quantity) * 100) / 100;
+          change = `Бракувани ${request.quantity} ${asset.unit}`;
+        } else {
+          asset.status = 'Бракуван';
+        }
         asset.updatedAt = now();
-        event(data, user, register.id, 'Променен актив', `${asset.name} · ${request.kind === 'location' ? `${before} → ${asset.location}` : 'Бракуван'}`, { assetId: asset.id });
+        event(data, user, register.id, 'Променен актив', `${asset.name} · ${change}`, { assetId: asset.id });
       }
       Object.assign(request, { status, reason, decidedAt: now(), decidedById: user.id });
       event(data, user, register.id, status === 'approved' ? 'Одобрена заявка' : 'Отхвърлена заявка', `${requestLabels[request.kind]} · ${asset.name}${reason ? ` · ${reason}` : ''}`, { subregisterId: sub.id, assetId: asset.id, participantId: request.requesterId }); return requestView(data, request);

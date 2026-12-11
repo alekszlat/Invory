@@ -126,7 +126,7 @@ Each message has three parts, a bit like a letter.
 | What it does | Message | Who can use it | What the website sends | What comes back |
 |---|---|---|---|---|
 | List requests | `GET /requests` | Logged in; shows requests for the registers they run and requests they sent themselves, in one list | Optionally `registerId`, `subregisterId`, `status`, page numbers | `200`, list of Requests |
-| Send a check or request | `POST /registers/{registerId}/requests` | Participant of that subregister | `subregisterId`, `assetId` (a number), `kind`, plus `note` and `location` where needed; see [how requests work](#how-requests-work) | `201`, Request |
+| Send a check or request | `POST /registers/{registerId}/requests` | Participant of that subregister | `subregisterId`, `assetId` (a number), `kind`, plus `note`, `location` and `quantity` where needed; see [how requests work](#how-requests-work) | `201`, Request |
 | Approve or reject | `PATCH /requests/{requestId}` | Administrator of that register | `status` (`approved` or `rejected`). `reason` is required when rejecting | `200`, the decided Request |
 
 ### History
@@ -167,9 +167,18 @@ The `kind` says what the participant found:
 | `present` | "It's here" | No | No | No approval needed. It is recorded straight away as `approved`, with the decision time the same as the creation time and no decider. The asset does not change. |
 | `missing` | "I can't find it" | Yes | No | The administrator acknowledges it. The asset does not change. |
 | `location` | "It has moved" | Yes | Yes, and it must differ from the current place | The asset's location is updated. |
-| `disposal` | "It should be written off" | Yes | No | The asset's status becomes `Бракуван`. It stays in the register. |
+| `disposal` | "It should be written off" | Yes | No | See [writing off part of an asset](#writing-off-part-of-an-asset). |
 
 Every kind except `present` starts as `pending` (waiting).
+
+### Writing off part of an asset
+
+A `disposal` request can say how much to write off in `quantity`, for example 3 of 10 chairs. The number must be more than 0 and not more than the asset's current quantity. Only `disposal` requests may send `quantity`. In every other request, and when it is left out, it comes back as `null`.
+
+When the administrator approves:
+
+- If `quantity` is less than what the asset has, that amount is taken off the asset's quantity. The asset stays `Активен` with the rest.
+- If `quantity` is the whole amount, is missing, or is now more than the asset has (because something else was written off in between), the whole asset becomes `Бракуван`. It stays in the register.
 
 - When a request arrives, the server notes the asset's location and status at that moment (`originalLocation`, `originalStatus`) so the administrator can see what it was.
 - A person cannot send the same kind of request about the same asset in the same subregister while an earlier one is still waiting.
@@ -242,7 +251,7 @@ These are exact examples of what the server sends back. In a list, they appear i
 **Request** (called `ChangeRequest` in the technical file):
 
 ```json
-{"id":"req_9","registerId":"reg_42","subregisterId":"sub_5","assetId":8,"kind":"location","note":"Преместен при инвентаризация","location":"Каб. 303","originalLocation":"Каб. 302","originalStatus":"Активен","status":"pending","reason":"","createdAt":"2026-11-05T10:06:00.000Z","decidedAt":null,"register":{"id":"reg_42","name":"Лаборатория"},"subregister":{"id":"sub_5","name":"Каб. 302"},"asset":{"id":8,"name":"Монитор Dell 24″","inventoryNumber":"INV-008"},"requester":{"id":"user_20","name":"Иван Иванов","email":"ivan@example.test"},"decidedBy":null}
+{"id":"req_9","registerId":"reg_42","subregisterId":"sub_5","assetId":8,"kind":"location","note":"Преместен при инвентаризация","location":"Каб. 303","quantity":null,"originalLocation":"Каб. 302","originalStatus":"Активен","status":"pending","reason":"","createdAt":"2026-11-05T10:06:00.000Z","decidedAt":null,"register":{"id":"reg_42","name":"Лаборатория"},"subregister":{"id":"sub_5","name":"Каб. 302"},"asset":{"id":8,"name":"Монитор Dell 24″","inventoryNumber":"INV-008","unit":"бр."},"requester":{"id":"user_20","name":"Иван Иванов","email":"ivan@example.test"},"decidedBy":null}
 ```
 
 **History Event**:

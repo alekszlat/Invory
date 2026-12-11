@@ -219,6 +219,29 @@ describe('local REST workflow', () => {
     expect((await assetsApi.get(register.id, asset.id)).location).toBe('Каб. 101');
   });
 
+  it('scraps part of an asset, and the whole asset when the rest is scrapped', async () => {
+    const register = await registersApi.create({ name: 'Склад', description: '' });
+    const asset = await assetsApi.create(register.id, { ...assetInput, quantity: 10 });
+    const scope = await subregistersApi.create(register.id, { name: 'Склад 1' });
+    await subregistersApi.update(register.id, scope.id, { assetIds: [asset.id] });
+    const link = await sharingApi.invite(register.id, scope.id, { role: 'participant', expiresAt: new Date(Date.now() + 3_600_000).toISOString() });
+    await loginAs('custodian'); await sharingApi.accept(link.token);
+    const disposal = { subregisterId: scope.id, assetId: asset.id, kind: 'disposal', note: 'Счупени' };
+    await expect(requestsApi.create(register.id, { ...disposal, quantity: 11 })).rejects.toMatchObject({ status: 422, code: 'VALIDATION_ERROR' });
+    await expect(requestsApi.create(register.id, { ...disposal, quantity: 0 })).rejects.toMatchObject({ status: 422, code: 'VALIDATION_ERROR' });
+    await expect(requestsApi.create(register.id, { ...disposal, kind: 'missing', quantity: 1 })).rejects.toMatchObject({ status: 422, code: 'VALIDATION_ERROR' });
+    const part = await requestsApi.create(register.id, { ...disposal, quantity: 3 });
+    expect(part).toMatchObject({ quantity: 3, asset: { unit: 'бр.' } });
+    await loginAs('accounting');
+    await requestsApi.decide(part.id, { status: 'approved' });
+    expect(await assetsApi.get(register.id, asset.id)).toMatchObject({ quantity: 7, status: 'Активен' });
+    await loginAs('custodian');
+    const rest = await requestsApi.create(register.id, { ...disposal, quantity: 7 });
+    await loginAs('accounting');
+    await requestsApi.decide(rest.id, { status: 'approved' });
+    expect(await assetsApi.get(register.id, asset.id)).toMatchObject({ quantity: 7, status: 'Бракуван' });
+  });
+
   it('keeps saved data after the page is reloaded and recovers from a damaged copy', async () => {
     const storage = new Map();
     const browserStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };

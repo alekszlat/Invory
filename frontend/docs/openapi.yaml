@@ -1514,6 +1514,7 @@ components:
         - id
         - name
         - inventoryNumber
+        - unit
       properties:
         id:
           type: integer
@@ -1521,6 +1522,8 @@ components:
         name:
           type: string
         inventoryNumber:
+          type: string
+        unit:
           type: string
     ChangeRequest:
       type: object
@@ -1533,6 +1536,7 @@ components:
         - kind
         - note
         - location
+        - quantity
         - originalLocation
         - originalStatus
         - status
@@ -1561,6 +1565,12 @@ components:
           type: string
         location:
           type: string
+        quantity:
+          type:
+            - number
+            - 'null'
+          exclusiveMinimum: 0
+          description: Amount to write off. Only disposal requests have it; null means the whole asset.
         originalLocation:
           type: string
         originalStatus:
@@ -1629,6 +1639,12 @@ components:
           type: string
           maxLength: 120
           description: Required only for location kind
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+          description: >-
+            Allowed only for disposal kind, and at most the asset's current quantity. Approval subtracts it from
+            the asset; the whole amount or a missing value writes off the whole asset.
     RequestDecision:
       type: object
       additionalProperties: false

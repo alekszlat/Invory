@@ -84,6 +84,7 @@ export function useAppActions({ userId, register, managed, subregister, invitedS
   }
   async function observe(asset, values) {
     const body = { subregisterId: invitedScope.id, assetId: asset.id, kind: values.kind, note: values.note ?? '', location: values.location ?? '' };
+    if (values.kind === 'disposal') body.quantity = Number(values.quantity);
     const message = values.kind === 'present' ? 'Проверката е записана в историята.' : 'Заявката е изпратена до администратора.';
     await action(() => requestsApi.create(invitedScope.registerId, body), message);
   }

@@ -4,7 +4,7 @@ import { CountBadge, InventoryTag, StatusBadge } from '../../shared/ui/Badge.jsx
 import Button from '../../shared/ui/Button.jsx';
 import EmptyState from '../../shared/ui/EmptyState.jsx';
 import PageHeader from '../../shared/ui/PageHeader.jsx';
-import { dateTime } from '../../shared/formatters.js';
+import { dateTime, quantity } from '../../shared/formatters.js';
 import { requestLabels, requestStatuses, requestStatusTones } from '../../shared/labels.js';
 
 function RequestCard({ request, onDecide }) {
@@ -26,6 +26,12 @@ function RequestCard({ request, onDecide }) {
           <span className="text-ink-muted">{request.originalLocation}</span>
           <ArrowRight size={15} className="shrink-0 text-ink-muted" aria-hidden="true" /><span className="sr-only">към</span>
           <span className="font-semibold">{request.location}</span>
+        </p>
+      )}
+      {request.kind === 'disposal' && request.quantity != null && (
+        <p className="mt-2 text-sm">
+          <span className="text-ink-muted">Количество за бракуване:</span>{' '}
+          <span className="font-semibold tabular-nums">{quantity.format(request.quantity)} {request.asset.unit}</span>
         </p>
       )}
       {request.note && <p className="mt-3 border-l-2 border-line-strong/40 pl-3 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{request.note}</p>}

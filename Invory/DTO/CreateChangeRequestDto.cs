@@ -5,8 +5,9 @@ namespace Invory.DTO
     public record CreateChangeRequestDto(
 
      string Note = "",
-     string Location = ""
- 
+     string Location = "",
+     decimal? Quantity = null
+
  );
 
     public record RegisterSummaryDto(string Id, string Name);
