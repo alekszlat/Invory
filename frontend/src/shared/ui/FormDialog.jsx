@@ -4,7 +4,8 @@ import Button from './Button.jsx';
 import Dialog from './Dialog.jsx';
 import { Alert } from './Feedback.jsx';
 
-export default function FormDialog({ title, description, submitLabel, onClose, onSave, children }) {
+// destructive is for a confirmation that cannot be undone: the focus starts on the safe choice, and the submit button is red.
+export default function FormDialog({ title, description, submitLabel, destructive = false, onClose, onSave, children }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
@@ -33,8 +34,10 @@ export default function FormDialog({ title, description, submitLabel, onClose, o
         {error && <Alert className="mx-5 mb-4 sm:mx-6">{error}</Alert>}
         {/* The buttons stay in view while a long form scrolls inside the dialog. */}
         <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-line bg-surface-muted px-5 py-4 sm:px-6">
-          <Button variant="secondary" onClick={onClose} disabled={pending}>Отказ</Button>
-          <Button type="submit" disabled={pending}>{pending ? 'Записване…' : submitLabel}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={pending} data-initial-focus={destructive ? '' : undefined}>Отказ</Button>
+          <Button type="submit" variant={destructive ? 'danger' : 'primary'} disabled={pending}>
+            {pending ? (destructive ? 'Изтриване…' : 'Записване…') : submitLabel}
+          </Button>
         </div>
       </form>
     </Dialog>

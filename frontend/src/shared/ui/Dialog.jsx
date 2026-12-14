@@ -14,6 +14,8 @@ export default function Dialog({ title, description, onClose, pending = false, c
     return () => {
       dialog.close();
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+      // A deleted record takes its button with it. Without this, keyboard users would start again from the top of the page.
+      else document.getElementById('main-content')?.focus({ preventScroll: true });
     };
   }, []);
 

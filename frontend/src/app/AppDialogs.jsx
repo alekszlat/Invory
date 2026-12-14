@@ -8,9 +8,10 @@ import { useApiQuery } from '../api/query.js';
 import AssetDetails from '../features/assets/AssetDetails.jsx';
 import AssetDialog from '../features/assets/AssetDialog.jsx';
 import ImportDialog from '../features/assets/ImportDialog.jsx';
+import DeleteRegisterDialog from '../features/registers/DeleteRegisterDialog.jsx';
 import RegisterDialog from '../features/registers/RegisterDialog.jsx';
 import { DecisionDialog, ObservationDialog } from '../features/requests/RequestDialogs.jsx';
-import { InviteDialog, ScopeDialog, SubregisterDialog } from '../features/subregisters/SubregisterDialogs.jsx';
+import { DeleteSubregisterDialog, InviteDialog, ScopeDialog, SubregisterDialog } from '../features/subregisters/SubregisterDialogs.jsx';
 
 export default function AppDialogs({ dialog, setDialog, userId, register, managed, subregister, invitedScope, actions }) {
   const type = dialog?.type;
@@ -31,6 +32,7 @@ export default function AppDialogs({ dialog, setDialog, userId, register, manage
     <>
       {type === 'register' && <RegisterDialog onClose={close} onSave={actions.saveRegister} />}
       {type === 'editRegister' && register && <RegisterDialog register={register} onClose={close} onSave={actions.updateRegister} />}
+      {type === 'deleteRegister' && register && <DeleteRegisterDialog register={register} onClose={close} onSave={actions.deleteRegister} />}
       {type === 'asset' && register && (
         <AssetDialog registerName={register.name} onClose={close} onSave={values => actions.saveAsset(values)} />
       )}
@@ -51,6 +53,9 @@ export default function AppDialogs({ dialog, setDialog, userId, register, manage
       {type === 'subregister' && managed && <SubregisterDialog onClose={close} onSave={actions.saveSubregister} />}
       {type === 'editSubregister' && subregister && (
         <SubregisterDialog subregister={subregister} onClose={close} onSave={actions.renameSubregister} />
+      )}
+      {type === 'deleteSubregister' && subregister && (
+        <DeleteSubregisterDialog subregister={subregister} registerName={managed.name} onClose={close} onSave={actions.deleteSubregister} />
       )}
       {type === 'scope' && subregister && scopeAssets.isPending && <Loading>Зареждане на активи…</Loading>}
       {type === 'scope' && subregister && scopeAssets.error && <Alert>{scopeAssets.error.message}</Alert>}

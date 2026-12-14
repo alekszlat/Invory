@@ -39,6 +39,11 @@ export function useAppActions({ userId, register, managed, subregister, invitedS
     try { await action(callback, message); } catch { /* The current view shows the error. */ }
   }
 
+  // The list takes a moment to load again. Until then, a deleted record must not stay on the screen as a working link.
+  function updateOwned(change) {
+    queryClient.setQueryData(['user', userId, 'registers', {}], owned => owned && change(owned));
+  }
+
   async function accept(token) {
     setAccepting(true);
     setActionError('');
@@ -59,6 +64,13 @@ export function useAppActions({ userId, register, managed, subregister, invitedS
   async function updateRegister(values) {
     await action(() => registersApi.update(register.id, { name: values.name, description: values.description }), 'Регистърът е обновен.');
   }
+  async function deleteRegister() {
+    await action(async () => {
+      await registersApi.remove(register.id);
+      navigateTo('');
+      updateOwned(owned => owned.filter(entry => entry.id !== register.id));
+    }, `Регистърът „${register.name}“ е изтрит.`);
+  }
   async function saveAsset(values, existing) {
     // Form fields are text. The API expects a number for quantity and null for an empty date.
     const body = { ...values, quantity: Number(values.quantity), acquiredOn: values.acquiredOn || null };
@@ -76,6 +88,15 @@ export function useAppActions({ userId, register, managed, subregister, invitedS
   }
   async function renameSubregister(values) {
     await action(() => subregistersApi.update(managed.id, subregister.id, { name: values.name }), 'Подрегистърът е преименуван.');
+  }
+  async function deleteSubregister() {
+    await action(async () => {
+      await subregistersApi.remove(managed.id, subregister.id);
+      navigateTo(`subregisters/${managed.id}`);
+      updateOwned(owned => owned.map(entry => (entry.id === managed.id
+        ? { ...entry, subregisters: entry.subregisters.filter(sub => sub.id !== subregister.id) }
+        : entry)));
+    }, `Подрегистърът „${subregister.name}“ е изтрит.`);
   }
   async function saveScope(values) {
     // Checkbox values are text, but asset IDs are integers in the API.
@@ -100,7 +121,7 @@ export function useAppActions({ userId, register, managed, subregister, invitedS
   }
 
   return {
-    accepting, reloadData, accept, saveRegister, updateRegister, saveAsset, archiveAsset,
-    saveSubregister, renameSubregister, saveScope, observe, decide, updateMember, removeMember,
+    accepting, reloadData, accept, saveRegister, updateRegister, deleteRegister, saveAsset, archiveAsset,
+    saveSubregister, renameSubregister, deleteSubregister, saveScope, observe, decide, updateMember, removeMember,
   };
 }

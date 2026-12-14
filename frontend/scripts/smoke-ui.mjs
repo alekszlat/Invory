@@ -150,8 +150,30 @@ try {
   await expect(page.getByRole('heading', { name: 'Вход в профила' })).toBeVisible();
   await logIn(guest);
   await expect(page.getByRole('heading', { name: 'Работни регистри' })).toBeVisible();
+
+  await logOut();
+  await logIn(admin);
+  await page.getByRole('heading', { name: 'Работни регистри' }).waitFor();
+  await page.goto(`${base}#subregisters/${registerId}/${subregisterId}`);
+  await page.getByRole('button', { name: 'Изтрий' }).click();
+  dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'Отказ' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Отказ' }).click();
+  await expect(page.getByRole('heading', { name: 'UI обхват' })).toBeVisible();
+  await page.getByRole('button', { name: 'Изтрий' }).click();
+  await dialog.getByRole('button', { name: 'Изтрий подрегистъра' }).click();
+  await expect(page.getByRole('status')).toContainText('Подрегистърът „UI обхват“ е изтрит');
+  await expect(page.locator('main')).toContainText('още няма подрегистри');
+  await page.goto(`${base}#requests`);
+  await expect(page.locator('main')).toContainText('UI регистър / изтрит подрегистър');
+  await page.goto(`${base}#register/${registerId}`);
+  await expect(page.getByRole('table')).toContainText('Лаптоп за проверка');
+  await page.getByRole('button', { name: 'Изтрий регистъра' }).click();
+  await dialog.getByRole('button', { name: 'Изтрий регистъра' }).click();
+  await expect(page.getByRole('status')).toContainText('Регистърът „UI регистър“ е изтрит');
+  await expect(page.getByRole('main')).toContainText('Все още няма регистри');
   if (errors.length) throw new Error(errors.join('\n'));
-  console.log('UI flow passed: sign-up, login, create, duplicate, scope, invitation sign-up, participant request, approval, history, guest read-only search, reload, logout.');
+  console.log('UI flow passed: sign-up, login, create, duplicate, scope, invitation sign-up, participant request, approval, history, guest read-only search, reload, logout, subregister and register delete.');
 } finally {
   await browser.close();
 }
