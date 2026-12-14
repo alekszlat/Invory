@@ -46,7 +46,7 @@ namespace Invory.Validators
         private async Task<bool> BeUniqueInventoryNumber(CreateAssetDto dto, string inventoryNumber, CancellationToken cancellationToken)
         {
             bool exists = await dbContext.Assets.AnyAsync(
-                a => a.WorkspaceId == dto.WorkspaceId && a.InventoryNumber == inventoryNumber,cancellationToken);
+                a =>a.InventoryNumber == inventoryNumber,cancellationToken);
 
             return !exists;
         }
