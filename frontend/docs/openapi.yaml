@@ -191,6 +191,26 @@ paths:
           $ref: '#/components/responses/Error'
         default:
           $ref: '#/components/responses/Error'
+    delete:
+      tags:
+        - Registers
+      summary: Permanently delete a register with its assets, subregisters, memberships, invitations, requests, and history; owner only
+      operationId: deleteRegister
+      responses:
+        '204':
+          description: Register deleted; empty body
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
   /registers/{registerId}/assets:
     parameters:
       - $ref: '#/components/parameters/RegisterId'
@@ -365,6 +385,26 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/Subregister'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+        - Subregisters
+      summary: Permanently delete a scope with its memberships and invitations; keep its assets and requests in the register; owner only
+      operationId: deleteSubregister
+      responses:
+        '204':
+          description: Subregister deleted; empty body
         '400':
           $ref: '#/components/responses/Error'
         '401':
@@ -1555,7 +1595,10 @@ components:
         registerId:
           type: string
         subregisterId:
-          type: string
+          type:
+            - string
+            - 'null'
+          description: Null after the subregister is deleted.
         assetId:
           type: integer
           minimum: 1
@@ -1590,7 +1633,9 @@ components:
         register:
           $ref: '#/components/schemas/NamedRecord'
         subregister:
-          $ref: '#/components/schemas/NamedRecord'
+          oneOf:
+            - $ref: '#/components/schemas/NamedRecord'
+            - type: 'null'
         asset:
           $ref: '#/components/schemas/AssetReference'
         requester:

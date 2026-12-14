@@ -90,6 +90,7 @@ Each message has three parts, a bit like a letter.
 | List my registers | `GET /registers` | Logged in; shows only the ones they run | Page numbers | `200`, list of Registers, each with all its subregisters inside |
 | Create a register | `POST /registers` | Logged in; they become its administrator | `name` (1 to 100), optionally `description` (up to 300) | `201`, Register |
 | Change a register | `PATCH /registers/{registerId}` | Administrator | `name`, `description`, or both | `200`, Register |
+| Delete a register | `DELETE /registers/{registerId}` | Administrator | Nothing | `204`. See [deleting registers and subregisters](#deleting-registers-and-subregisters) |
 
 ### Assets
 
@@ -107,6 +108,7 @@ Each message has three parts, a bit like a letter.
 |---|---|---|---|---|
 | Create a subregister | `POST /registers/{registerId}/subregisters` | Administrator | `name` (1 to 100) | `201`, Subregister |
 | Rename it, or choose its assets | `PATCH /registers/{registerId}/subregisters/{subregisterId}` | Administrator | `name`, `assetIds` (a list of asset numbers such as `[1, 2, 8]`), or both | `200`, Subregister |
+| Delete a subregister | `DELETE /registers/{registerId}/subregisters/{subregisterId}` | Administrator | Nothing | `204`. See [deleting registers and subregisters](#deleting-registers-and-subregisters) |
 
 ### Invitations and members
 
@@ -201,6 +203,15 @@ When the administrator approves:
 ### Archiving and writing off
 
 `DELETE` on an asset only archives it: it records the time in `archivedAt` and keeps the asset, its place in subregisters, its requests, and its history. Writing off is different: the asset stays in place with the status `Бракуван`. This behaviour is provisional and may be refined with the team building the server.
+
+### Deleting registers and subregisters
+
+Unlike archiving, this is permanent and cannot be undone. The website asks for confirmation first.
+
+- **Deleting a register** deletes everything in it: assets (archived ones too), subregisters, members, invitation links, requests, and history. The numbers of its assets are not given to new assets.
+- **Deleting a subregister** removes its members and invitation links. Its assets stay in the register. Its requests stay too, and the administrator can still decide the ones that are waiting. In those requests, `subregisterId` and `subregister` become `null`. The deletion is written in the register's history.
+
+The server must check that the subregister belongs to the register in the address. Otherwise an administrator of one register could delete a subregister of another.
 
 ## What each record looks like
 
