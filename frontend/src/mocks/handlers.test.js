@@ -242,6 +242,60 @@ describe('local REST workflow', () => {
     expect(await assetsApi.get(register.id, asset.id)).toMatchObject({ quantity: 7, status: 'Бракуван' });
   });
 
+  it('deletes a subregister but keeps its assets and requests in the register', async () => {
+    const register = await registersApi.create({ name: 'Склад', description: '' });
+    const asset = await assetsApi.create(register.id, assetInput);
+    const scope = await subregistersApi.create(register.id, { name: 'Склад 1' });
+    const other = await subregistersApi.create(register.id, { name: 'Склад 2' });
+    await subregistersApi.update(register.id, scope.id, { assetIds: [asset.id] });
+    const link = await sharingApi.invite(register.id, scope.id, { role: 'participant', expiresAt: new Date(Date.now() + 3_600_000).toISOString() });
+    await loginAs('custodian'); await sharingApi.accept(link.token);
+    const request = await requestsApi.create(register.id, { subregisterId: scope.id, assetId: asset.id, kind: 'location', location: 'Каб. 303', note: 'Преместен' });
+    await expect(subregistersApi.remove(register.id, scope.id)).rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' });
+
+    await loginAs('accounting');
+    expect(await subregistersApi.remove(register.id, scope.id)).toBeNull();
+    await expect(subregistersApi.remove(register.id, scope.id)).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND' });
+    expect((await registersApi.list()).items[0]).toMatchObject({ assetCount: 1, subregisters: [{ id: other.id }] });
+    expect((await requestsApi.list()).items).toMatchObject([{ id: request.id, subregisterId: null, subregister: null, status: 'pending' }]);
+    expect((await historyApi.list(register.id)).items[0]).toMatchObject({ title: 'Изтрит подрегистър', details: 'Склад 1' });
+    await requestsApi.decide(request.id, { status: 'approved' });
+    expect((await assetsApi.get(register.id, asset.id)).location).toBe('Каб. 303');
+
+    await loginAs('custodian');
+    expect((await sharingApi.invited()).items).toEqual([]);
+    expect((await requestsApi.list()).items).toEqual([]);
+    await expect(sharingApi.accept(link.token)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('deletes a register with everything in it and leaves other registers alone', async () => {
+    const kept = await registersApi.create({ name: 'Офис', description: '' });
+    const keptAsset = await assetsApi.create(kept.id, assetInput);
+    const register = await registersApi.create({ name: 'Склад', description: '' });
+    const asset = await assetsApi.create(register.id, assetInput);
+    const scope = await subregistersApi.create(register.id, { name: 'Склад 1' });
+    await subregistersApi.update(register.id, scope.id, { assetIds: [asset.id] });
+    const link = await sharingApi.invite(register.id, scope.id, { role: 'participant', expiresAt: new Date(Date.now() + 3_600_000).toISOString() });
+    await loginAs('custodian'); await sharingApi.accept(link.token);
+    await requestsApi.create(register.id, { subregisterId: scope.id, assetId: asset.id, kind: 'missing', note: 'Няма го' });
+    await expect(registersApi.remove(register.id)).rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' });
+
+    await loginAs('accounting');
+    expect(await registersApi.remove(register.id)).toBeNull();
+    expect((await registersApi.list()).items).toMatchObject([{ id: kept.id, assetCount: 1 }]);
+    expect((await requestsApi.list()).items).toEqual([]);
+    await expect(assetsApi.list(register.id)).rejects.toMatchObject({ status: 404 });
+    const left = await database.run(false, data => data);
+    expect(JSON.stringify({ ...left, users: [], credentials: [] })).not.toContain(register.id);
+    expect(left.memberships).toEqual([]);
+    // The deleted asset had the highest number, and that number is not given out again.
+    const next = await assetsApi.create(kept.id, { ...assetInput, inventoryNumber: 'INV-201' });
+    expect([keptAsset.id, asset.id, next.id]).toEqual([1, 2, 3]);
+
+    await loginAs('custodian');
+    expect((await sharingApi.invited()).items).toEqual([]);
+  });
+
   it('keeps saved data after the page is reloaded and recovers from a damaged copy', async () => {
     const storage = new Map();
     const browserStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };

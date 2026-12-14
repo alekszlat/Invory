@@ -29,6 +29,23 @@ export function SubregisterDialog({ subregister, onClose, onSave }) {
   );
 }
 
+export function DeleteSubregisterDialog({ subregister, registerName, onClose, onSave }) {
+  return (
+    <FormDialog
+      title={`Изтриване на „${subregister.name}“`}
+      description="Това действие не може да бъде отменено."
+      submitLabel="Изтрий подрегистъра"
+      destructive
+      onClose={onClose}
+      onSave={onSave}
+    >
+      <p className="leading-relaxed wrap-anywhere">
+        Поканените профили губят достъп и връзките за покана спират да работят. Активите и подадените заявки остават в регистъра „{registerName}“.
+      </p>
+    </FormDialog>
+  );
+}
+
 export function ScopeDialog({ assets, subregister, onClose, onSave }) {
   return (
     <FormDialog title="Избери активи" description={subregister.name} submitLabel="Запази обхвата" onClose={onClose} onSave={onSave}>

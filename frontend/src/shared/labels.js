@@ -3,7 +3,7 @@ export const requestLabels = { present: 'Потвърдена наличност
 export const requestStatuses = { pending: 'За преглед', approved: 'Одобрена', rejected: 'Отхвърлена' };
 
 // The API stores asset statuses as these Bulgarian words, so they are both the value and the label.
-export const assetStatuses = ['Активен', 'За ремонт', 'Бракуван'];
+export const assetStatusFilters = ['Активен', 'За ремонт'];
 
 // Badge tones from shared/ui/Badge.jsx.
 export const assetStatusTones = { 'Активен': 'success', 'За ремонт': 'warning', 'Бракуван': 'neutral' };

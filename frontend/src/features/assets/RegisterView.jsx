@@ -1,4 +1,4 @@
-import { ClipboardList, Download, Plus, Upload } from 'lucide-react';
+import { ClipboardList, Download, Plus, Trash2, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { CountBadge } from '../../shared/ui/Badge.jsx';
@@ -53,7 +53,7 @@ function ExportBar({ pageIds, selectedIds, onSelect, onClear, onExport, exportin
 }
 
 export default function RegisterView({
-  register, registerId, subregisterId, userId, onAdd, onImport, onOpen, badge = roleLabels.owner, extraActions, assetActions,
+  register, registerId, subregisterId, userId, onAdd, onImport, onDelete, onOpen, badge = roleLabels.owner, extraActions, assetActions,
 }) {
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -139,6 +139,12 @@ export default function RegisterView({
           <Button onClick={onAdd}>
             <Plus size={17} aria-hidden="true" />
             Добави актив
+          </Button>
+        )}
+        {onDelete && (
+          <Button variant="danger" onClick={onDelete}>
+            <Trash2 size={17} aria-hidden="true" />
+            Изтрий регистъра
           </Button>
         )}
       </PageHeader>

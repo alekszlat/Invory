@@ -13,7 +13,7 @@ function RequestCard({ request, onDecide }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-lg leading-snug font-bold">{requestLabels[request.kind]}</h3>
-          <p className="mt-0.5 text-sm text-ink-muted wrap-anywhere">{request.register.name} / {request.subregister.name}</p>
+          <p className="mt-0.5 text-sm text-ink-muted wrap-anywhere">{request.register.name} / {request.subregister?.name ?? 'изтрит подрегистър'}</p>
         </div>
         <StatusBadge tone={requestStatusTones[request.status]}>{requestStatuses[request.status]}</StatusBadge>
       </div>

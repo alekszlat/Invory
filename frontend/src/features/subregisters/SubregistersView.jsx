@@ -1,4 +1,4 @@
-import { FolderOpen, History, Plus, Users } from 'lucide-react';
+import { FolderOpen, History, Plus, Trash2, Users } from 'lucide-react';
 
 import { navigateTo } from '../../app/navigation.js';
 
@@ -59,7 +59,7 @@ function MemberList({ members, onMemberRole, onRemoveMember }) {
 }
 
 export default function SubregistersView({
-  owned, register, subregister, members = [], onCreate, onRename, onScope, onInvite, onMemberRole, onRemoveMember,
+  owned, register, subregister, members = [], onCreate, onRename, onDelete, onScope, onInvite, onMemberRole, onRemoveMember,
 }) {
   return (
     <>
@@ -77,13 +77,15 @@ export default function SubregistersView({
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)]">
               <SubregisterLinks register={register} selectedId={subregister?.id} />
               {subregister && (
-                <section className="card min-w-0 p-5 sm:p-6">
+                // The key gives each subregister its own buttons. Otherwise, after a delete, the focus would return to the delete button of the next one.
+                <section key={subregister.id} className="card min-w-0 p-5 sm:p-6">
                   <h2 className="text-2xl leading-tight font-bold tracking-tight wrap-anywhere">{subregister.name}</h2>
                   <p className="mt-1 text-sm text-ink-muted">Активите остават част от общия регистър.</p>
                   <div className="mt-5 flex flex-wrap gap-2">
                     <Button onClick={onInvite}><Users size={17} aria-hidden="true" /> Покани профил</Button>
                     <Button variant="secondary" onClick={onScope}>Избери активи</Button>
                     <Button variant="secondary" onClick={onRename}>Преименувай</Button>
+                    <Button variant="danger" onClick={onDelete}><Trash2 size={17} aria-hidden="true" /> Изтрий</Button>
                   </div>
                   <div className="mt-6 border-t border-line pt-5">
                     <h3 className="mb-1 flex items-center gap-2.5 text-lg font-bold">Поканени профили <CountBadge>{members.length}</CountBadge></h3>

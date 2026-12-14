@@ -17,8 +17,8 @@ const invalid = (field, message) => fail(422, 'VALIDATION_ERROR', message, { [fi
 const find = (items, key) => items.find(item => item.id === key) ?? fail(404, 'NOT_FOUND', 'Записът не е намерен.');
 // Web addresses carry the asset number as text; assets are stored with real numbers.
 const assetIdFrom = value => (/^[1-9]\d*$/.test(value) ? Number(value) : fail(404, 'NOT_FOUND', 'Записът не е намерен.'));
-// Assets are archived and never deleted, so the highest number is never given out twice.
-const nextAssetId = data => Math.max(0, ...data.assets.map(asset => asset.id)) + 1;
+// Deleting a register deletes its assets too, so the highest number is saved at that point and is never given out twice.
+const lastAssetId = data => Math.max(data.lastAssetId ?? 0, ...data.assets.map(asset => asset.id));
 function text(body, field, max, required = false) {
   const value = body[field];
   if (value === undefined && !required) return undefined;
@@ -59,9 +59,10 @@ function memberView(data, member) {
 function requestView(data, request) {
   const { requesterId, decidedById, ...rest } = request;
   const register = find(data.registers, request.registerId);
-  const subregister = find(data.subregisters, request.subregisterId);
+  // A request stays in the register after its subregister is deleted.
+  const subregister = request.subregisterId ? find(data.subregisters, request.subregisterId) : null;
   const asset = find(data.assets, request.assetId);
-  return { ...rest, quantity: rest.quantity ?? null, register: { id: register.id, name: register.name }, subregister: { id: subregister.id, name: subregister.name }, asset: { id: asset.id, name: asset.name, inventoryNumber: asset.inventoryNumber, unit: asset.unit }, requester: find(data.users, requesterId), decidedBy: decidedById ? find(data.users, decidedById) : null };
+  return { ...rest, quantity: rest.quantity ?? null, register: { id: register.id, name: register.name }, subregister: subregister && { id: subregister.id, name: subregister.name }, asset: { id: asset.id, name: asset.name, inventoryNumber: asset.inventoryNumber, unit: asset.unit }, requester: find(data.users, requesterId), decidedBy: decidedById ? find(data.users, decidedById) : null };
 }
 function event(data, user, registerId, title, details, scope = {}) {
   data.history.unshift({ id: id(), registerId, subregisterId: null, assetId: null, actorId: user.id, participantId: null, ownerOnly: false, at: now(), title, details, ...scope });
@@ -180,6 +181,15 @@ export function createHandlers(database, baseUrl, mockSession = (() => {
       register.updatedAt = now(); event(data, user, register.id, 'Обновен регистър', register.name);
       return registerView(data, register, user);
     }),
+    route('delete', '/registers/:registerId', true, ({ data, user, p }) => {
+      const register = find(data.registers, p.registerId); owner(register, user);
+      const subIds = data.subregisters.filter(sub => sub.registerId === register.id).map(sub => sub.id);
+      data.lastAssetId = lastAssetId(data);
+      data.memberships = data.memberships.filter(member => !subIds.includes(member.subregisterId));
+      for (const name of ['assets', 'subregisters', 'invitations', 'requests', 'history']) data[name] = data[name].filter(entry => entry.registerId !== register.id);
+      data.registers = data.registers.filter(entry => entry !== register);
+      return null;
+    }, 204),
     route('get', '/registers/:registerId/assets', false, ({ data, user, p, url }) => {
       params(url, ['subregisterId', 'search', 'status', 'location', 'custodian', 'includeArchived']);
       const register = find(data.registers, p.registerId);
@@ -204,7 +214,7 @@ export function createHandlers(database, baseUrl, mockSession = (() => {
       const register = find(data.registers, p.registerId); owner(register, user);
       const values = validateAsset(body);
       if (data.assets.some(asset => asset.registerId === register.id && asset.inventoryNumber.toLocaleUpperCase('bg') === values.inventoryNumber.toLocaleUpperCase('bg'))) fail(422, 'DUPLICATE_INVENTORY_NUMBER', 'В този регистър вече има актив с този инвентарен номер.', { inventoryNumber: ['Номерът вече се използва.'] });
-      const asset = { ...values, id: nextAssetId(data), registerId: register.id, archivedAt: null, createdAt: now(), updatedAt: now() };
+      const asset = { ...values, id: lastAssetId(data) + 1, registerId: register.id, archivedAt: null, createdAt: now(), updatedAt: now() };
       data.assets.push(asset); event(data, user, register.id, 'Добавен актив', `${asset.name} · ${asset.inventoryNumber}`, { assetId: asset.id }); return asset;
     }, 201),
     route('patch', '/registers/:registerId/assets/:assetId', true, ({ data, user, p, body }) => {
@@ -244,6 +254,15 @@ export function createHandlers(database, baseUrl, mockSession = (() => {
       }
       sub.updatedAt = now(); event(data, user, register.id, 'Обновен подрегистър', sub.name, { subregisterId: sub.id }); return subView(data, sub, user);
     }),
+    route('delete', '/registers/:registerId/subregisters/:subregisterId', true, ({ data, user, p }) => {
+      const register = find(data.registers, p.registerId); owner(register, user);
+      const sub = scopeFor(data, register, p.subregisterId, user).subregister;
+      for (const name of ['memberships', 'invitations']) data[name] = data[name].filter(entry => entry.subregisterId !== sub.id);
+      for (const request of data.requests) if (request.subregisterId === sub.id) request.subregisterId = null;
+      data.subregisters = data.subregisters.filter(entry => entry !== sub);
+      event(data, user, register.id, 'Изтрит подрегистър', sub.name);
+      return null;
+    }, 204),
     route('get', '/invited-scopes', false, ({ data, user, url }) => {
       params(url, []);
       return page(data.subregisters.filter(sub => data.memberships.some(member => member.subregisterId === sub.id && member.userId === user.id)).map(sub => subView(data, sub, user)), url);
@@ -299,7 +318,7 @@ export function createHandlers(database, baseUrl, mockSession = (() => {
       return page(data.requests.filter(request => {
         const register = find(data.registers, request.registerId);
         const member = data.memberships.find(member => member.subregisterId === request.subregisterId && member.userId === user.id);
-        const sub = find(data.subregisters, request.subregisterId);
+        const sub = data.subregisters.find(sub => sub.id === request.subregisterId);
         // The requester loses sight of a request when they stop being a participant or the asset leaves the scope.
         return (register.ownerId === user.id || (request.requesterId === user.id && member?.role === 'participant' && sub.assetIds.includes(request.assetId)))
           && (!status || request.status === status) && ['registerId', 'subregisterId'].every(key => !url.searchParams.get(key) || request[key] === url.searchParams.get(key));
@@ -335,9 +354,9 @@ export function createHandlers(database, baseUrl, mockSession = (() => {
       fields(body, ['status', 'reason']); const status = choice(body.status, ['approved', 'rejected'], 'status');
       if (request.status !== 'pending') fail(422, 'INVALID_TRANSITION', 'Заявката вече е обработена.');
       const reason = text(body, 'reason', 500, status === 'rejected') ?? '';
-      const asset = find(data.assets, request.assetId); const sub = find(data.subregisters, request.subregisterId);
+      const asset = find(data.assets, request.assetId); const sub = request.subregisterId ? find(data.subregisters, request.subregisterId) : null;
       // The asset can change after the request was sent, so it is checked again at the time of the decision.
-      if (status === 'approved' && (asset.archivedAt || asset.status === 'Бракуван' || !sub.assetIds.includes(asset.id))) fail(422, 'ASSET_UNAVAILABLE', 'Активът вече не е достъпен за тази заявка. Отхвърлете я и поискайте нова проверка.');
+      if (status === 'approved' && (asset.archivedAt || asset.status === 'Бракуван' || (sub && !sub.assetIds.includes(asset.id)))) fail(422, 'ASSET_UNAVAILABLE', 'Активът вече не е достъпен за тази заявка. Отхвърлете я и поискайте нова проверка.');
       const before = asset.location;
       if (status === 'approved' && ['location', 'disposal'].includes(request.kind)) {
         let change = 'Бракуван';
@@ -356,7 +375,7 @@ export function createHandlers(database, baseUrl, mockSession = (() => {
         event(data, user, register.id, 'Променен актив', `${asset.name} · ${change}`, { assetId: asset.id });
       }
       Object.assign(request, { status, reason, decidedAt: now(), decidedById: user.id });
-      event(data, user, register.id, status === 'approved' ? 'Одобрена заявка' : 'Отхвърлена заявка', `${requestLabels[request.kind]} · ${asset.name}${reason ? ` · ${reason}` : ''}`, { subregisterId: sub.id, assetId: asset.id, participantId: request.requesterId }); return requestView(data, request);
+      event(data, user, register.id, status === 'approved' ? 'Одобрена заявка' : 'Отхвърлена заявка', `${requestLabels[request.kind]} · ${asset.name}${reason ? ` · ${reason}` : ''}`, { subregisterId: request.subregisterId, assetId: asset.id, participantId: request.requesterId }); return requestView(data, request);
     }),
     route('get', '/registers/:registerId/history', false, ({ data, user, p, url }) => {
       params(url, ['subregisterId']); const register = find(data.registers, p.registerId);

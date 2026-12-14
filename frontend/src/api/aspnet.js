@@ -127,6 +127,7 @@ export const aspnet = {
       await http(`/registers/${id}`, { method: 'PATCH', body: { workspaceName: body.name, description: body.description } });
       return ownedRegister(id);
     },
+    remove: id => http(`/registers/${id}`, { method: 'DELETE' }),
   },
 
   subregisters: {
@@ -141,6 +142,12 @@ export const aspnet = {
         if (assets.some(asset => String(asset.subregisterId) === id && !body.assetIds.includes(asset.id))) throw unsupported('премахване на активи от подрегистър');
       }
       await http(`/registers/${registerId}/subregisters/${id}`, { method: 'PATCH', body });
+      return null;
+    },
+    async remove(registerId, id) {
+      const answer = await http(`/registers/${registerId}/subregisters/${id}`, { method: 'DELETE' });
+      // The backend answers 200 even when the delete fails, with a text that starts with "error:".
+      if (String(answer).startsWith('error:')) throw new ApiError(500, { code: 'DELETE_FAILED', message: 'Подрегистърът не беше изтрит. Опитайте отново.' });
       return null;
     },
   },
@@ -218,22 +225,24 @@ export const aspnet = {
       const items = await Promise.all(result.items.map(async request => {
         const register = registers.find(entry => String(entry.id) === request.registerId);
         const owner = register?.role === 'Admin';
+        // The backend keeps the requests of a deleted subregister and sends an empty ID for it.
+        const subregisterId = request.subregisterId || null;
         const subsPath = `/registers/${request.registerId}/subregisters`;
         // Only the administrator can list all assets of a register. A member can list only the assets of their subregister.
-        const assetsPath = owner ? `/registers/${request.registerId}/assets` : `${subsPath}/${request.subregisterId}/assets`;
+        const assetsPath = owner ? `/registers/${request.registerId}/assets` : subregisterId && `${subsPath}/${subregisterId}/assets`;
         const [subs, assets] = await Promise.all([
           once(subsPath, () => http(subsPath, { signal })),
-          once(assetsPath, () => everything(assetsPath, { includeArchived: true }, signal)),
+          assetsPath ? once(assetsPath, () => everything(assetsPath, { includeArchived: true }, signal)) : [],
         ]);
-        const sub = subs.find(entry => String(entry.id) === request.subregisterId);
+        const sub = subs.find(entry => String(entry.id) === subregisterId);
         const asset = assets.find(entry => entry.id === request.assetId);
         return {
-          id: request.id, registerId: request.registerId, subregisterId: request.subregisterId, assetId: request.assetId,
+          id: request.id, registerId: request.registerId, subregisterId, assetId: request.assetId,
           kind: request.kind.toLowerCase(), note: request.note ?? '', location: request.location ?? '', quantity: request.quantity ?? null, originalLocation: request.originalLocation ?? '',
           originalStatus: assetStatuses[request.originalStatus], status: request.changeRequestStatus, reason: request.reason ?? '',
           createdAt: utc(request.createdAt), decidedAt: utc(request.decidedAt),
           register: { id: request.registerId, name: register?.name ?? '' },
-          subregister: { id: request.subregisterId, name: sub?.subWorkspaceName ?? '' },
+          subregister: subregisterId ? { id: subregisterId, name: sub?.subWorkspaceName ?? '' } : null,
           asset: { id: request.assetId, name: asset?.name ?? `Актив ${request.assetId}`, inventoryNumber: asset?.inventoryNumber ?? '', unit: asset?.unit ?? '' },
           // A member sees only their own requests, so a request in a register that the user does not administer comes from this user.
           requester: owner ? { id: '', name: 'участник в подрегистъра', email: '' } : currentUser,

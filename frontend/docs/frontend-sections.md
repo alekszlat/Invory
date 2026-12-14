@@ -50,12 +50,13 @@ Code: `src/features/registers/RegisterList.jsx`, `RegisterCard.jsx`, `RegisterDi
 **For:** the register's administrator. Opened from a card on the home page.
 
 - A table of assets with name, inventory number, location, person responsible, quantity, and status. Inventory numbers look like small brass tags, like the tag on the item itself. On phones each row becomes a small card.
-- A search box and a status filter. Long lists are split into pages.
+- A search box and a status filter (`Активен` or `За ремонт`). Written-off assets have no filter of their own; they appear under `Всички статуси`. Long lists are split into pages.
 - **Добави актив** adds an asset.
 - **Импорт** adds many assets from a CSV or Excel file. The first row of the file holds the column names, the same ones that the export writes. Before anything is saved, the window shows how many rows are ready and why the other rows will be skipped (a missing field, a bad date or quantity, or an inventory number that is already used).
 - A checkbox on each asset, and **Избери страницата** for the whole page, choose assets for export. **CSV** and **Excel** download the chosen assets, or every asset that matches the search when nothing is chosen. The choice stays when you change pages. Participants and guests get the same export for their subregister.
 - **Подрегистри** jumps to this register's subregisters.
 - **Редактирай регистъра** changes its name or description.
+- **Изтрий регистъра** deletes the register and everything in it. A window first says what will be lost, and nothing happens until the person confirms. This cannot be undone.
 
 Code: `src/features/assets/RegisterView.jsx`, `AssetTable.jsx`, `AssetFilters.jsx`, `ImportDialog.jsx`, `assetFile.js`
 
@@ -84,6 +85,7 @@ Choose a register at the top, then a subregister from the list. For the selected
 - **Избери активи:** tick which assets belong to it.
 - **Покани профил:** create an invitation link.
 - See who has joined, change each person's role, or remove them.
+- **Изтрий:** delete the subregister, after a confirmation. Its assets and requests stay in the register, and the people who joined lose access.
 - Open the history of that subregister.
 
 Code: `src/features/subregisters/SubregistersView.jsx`, `SubregisterDialogs.jsx`
@@ -133,6 +135,8 @@ Code: `src/features/invitations/InvitedList.jsx`, `src/features/requests/Request
 - **Обработени входящи** (decided): incoming requests that have already been decided.
 
 Approving a change of location updates the asset. Approving a writing-off of part of an asset takes that amount off its quantity. Approving a writing-off of the whole amount marks the asset `Бракуван`. Approving "missing" only acknowledges the report.
+
+If the subregister has since been deleted, the request says `изтрит подрегистър` in place of its name, and it can still be decided.
 
 Code: `src/features/requests/RequestsView.jsx`, `RequestDialogs.jsx`
 

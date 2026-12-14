@@ -126,6 +126,7 @@ export default function App() {
           members={memberQuery.data ?? []}
           onCreate={() => setDialog({ type: 'subregister' })}
           onRename={() => setDialog({ type: 'editSubregister' })}
+          onDelete={() => setDialog({ type: 'deleteSubregister' })}
           onScope={() => setDialog({ type: 'scope' })}
           onInvite={() => setDialog({ type: 'invite' })}
           onMemberRole={actions.updateMember}
@@ -183,6 +184,7 @@ export default function App() {
           register={register}
           onAdd={() => setDialog({ type: 'asset' })}
           onImport={() => setDialog({ type: 'import' })}
+          onDelete={() => setDialog({ type: 'deleteRegister' })}
           onOpen={asset => setDialog({ type: 'details', registerId: register.id, assetId: asset.id, canManage: true })}
           extraActions={<>
             <ActionLink href={`#subregisters/${register.id}`}>Подрегистри</ActionLink>

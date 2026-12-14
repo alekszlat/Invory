@@ -7,10 +7,10 @@ Invory is a web application for keeping track of assets (equipment, furniture, t
 ## Features
 
 - **Accounts.** Sign up and log in with an email and password. There is no email confirmation step.
-- **Registers.** Create registers and edit their name and description. The person who creates a register is its administrator.
+- **Registers.** Create registers, edit their name and description, or delete them with everything in them. The person who creates a register is its administrator.
 - **Assets.** Add, edit and archive assets. Each asset has a name, inventory number, location, person responsible, quantity and status (active, in repair, written off or archived). Search and filter by status.
 - **Import and export.** Add many assets at once from a CSV or Excel file, with a preview of which rows will be skipped and why. Export selected assets, or all of them, to CSV or Excel.
-- **Subregisters.** Share only part of a register, for example the assets in one room, with chosen people.
+- **Subregisters.** Share only part of a register, for example the assets in one room, with chosen people. Deleting a subregister keeps its assets in the register.
 - **Invitations.** Create an invitation link for a subregister with a role and an end date, and send it to a colleague yourself.
 - **Asset checks and requests.** Participants confirm that an asset is present, report it missing or moved, or propose writing it off (all of it or only part of the quantity). The administrator approves or rejects each request; a rejection needs a reason.
 - **History.** A read-only log of who did what and when: assets added or changed, requests decided, access changed.
