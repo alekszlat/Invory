@@ -50,7 +50,7 @@ Code: `src/features/registers/RegisterList.jsx`, `RegisterCard.jsx`, `RegisterDi
 **For:** the register's administrator. Opened from a card on the home page.
 
 - A table of assets with name, inventory number, location, person responsible, quantity, and status. Inventory numbers look like small brass tags, like the tag on the item itself. On phones each row becomes a small card.
-- A search box and a status filter. Long lists are split into pages.
+- A search box and a status filter (`Активен` or `За ремонт`). Written-off assets have no filter of their own; they appear under `Всички статуси`. Long lists are split into pages.
 - **Добави актив** adds an asset.
 - **Импорт** adds many assets from a CSV or Excel file. The first row of the file holds the column names, the same ones that the export writes. Before anything is saved, the window shows how many rows are ready and why the other rows will be skipped (a missing field, a bad date or quantity, or an inventory number that is already used).
 - A checkbox on each asset, and **Избери страницата** for the whole page, choose assets for export. **CSV** and **Excel** download the chosen assets, or every asset that matches the search when nothing is chosen. The choice stays when you change pages. Participants and guests get the same export for their subregister.

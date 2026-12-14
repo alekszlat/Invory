@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react';
 
 import { Input, Select } from '../../shared/ui/FormControls.jsx';
-import { assetStatuses } from '../../shared/labels.js';
+import { assetStatusFilters } from '../../shared/labels.js';
 
 export default function AssetFilters({ search, status, onSearchChange, onStatusChange }) {
   return (
@@ -13,7 +13,7 @@ export default function AssetFilters({ search, status, onSearchChange, onStatusC
       </label>
       <Select fullWidth={false} className="w-full sm:w-auto" value={status} onChange={event => onStatusChange(event.target.value)} aria-label="Филтър по статус">
         <option value="">Всички статуси</option>
-        {assetStatuses.map(entry => <option key={entry}>{entry}</option>)}
+        {assetStatusFilters.map(entry => <option key={entry}>{entry}</option>)}
       </Select>
     </div>
   );
